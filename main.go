@@ -264,6 +264,7 @@ func updateDetails(index int) {
 				fmt.Fprintf(cmdView, "[gray]%s:[black] %s\n", label, cmd)
 			}
 		}
+			writeOSCmd("General", a.InstallCmd)
 		writeOSCmd("Mac", a.CmdMac)
 		writeOSCmd("Linux", a.CmdLinux)
 	}
@@ -289,6 +290,7 @@ func showSearch() {
 		for i, a := range apps {
 			if text == "" ||
 				strings.Contains(strings.ToLower(a.Name), searchLower) ||
+						strings.Contains(strings.ToLower(a.InstallCmd), searchLower) ||
 				strings.Contains(strings.ToLower(a.Description), searchLower) ||
 				strings.Contains(strings.ToLower(a.CmdMac), searchLower) ||
 				strings.Contains(strings.ToLower(a.CmdLinux), searchLower) {
@@ -644,12 +646,14 @@ func runInstallCmd(index int) {
 
 func showForm(index int) {
 	name := ""
+		cmd := ""
 	description := ""
 	cmdMac := ""
 	cmdLinux := ""
 
 	if index >= 0 && index < len(filteredIndices) {
 		name = apps[filteredIndices[index]].Name
+			cmd = apps[filteredIndices[index]].InstallCmd
 		description = apps[filteredIndices[index]].Description
 		cmdMac = apps[filteredIndices[index]].CmdMac
 		cmdLinux = apps[filteredIndices[index]].CmdLinux
@@ -662,6 +666,12 @@ func showForm(index int) {
 	nameInput.SetFocusFunc(func() { nameInput.SetBorderColor(borderSelectedColor) })
 	nameInput.SetBlurFunc(func() { nameInput.SetBorderColor(borderNormalColor) })
 
+		cmdInput := tview.NewInputField().
+			SetText(cmd).
+			SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorBlack)
+		cmdInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Install Cmd ", titleColor)).SetTitleAlign(tview.AlignLeft)
+		cmdInput.SetFocusFunc(func() { cmdInput.SetBorderColor(borderSelectedColor) })
+		cmdInput.SetBlurFunc(func() { cmdInput.SetBorderColor(borderNormalColor) })
 	descInput := tview.NewTextArea(). // SetPlaceholderStyle(tcell.StyleDefault.Foreground(tcell.ColorGray)).
 						SetText(description, false).SetTextStyle(tcell.StyleDefault.Foreground(tcell.ColorBlack))
 	descInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Description [white]----- [%s]<Ctrl+s> Save <Esc> Cancel ", titleColor, helpColor)).SetTitleAlign(tview.AlignLeft)
@@ -690,10 +700,11 @@ func showForm(index int) {
 
 	// Layout like lazygit commit message
 	formFlex := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(nameInput, 3, 1, true).
-		AddItem(descInput, 0, 1, false).
-		AddItem(cmdMacInput, 3, 1, false).
-		AddItem(cmdLinuxInput, 3, 1, false).
+			AddItem(nameInput, 3, 1, true).
+			AddItem(cmdInput, 3, 1, false).
+			AddItem(cmdMacInput, 3, 1, false).
+			AddItem(cmdLinuxInput, 3, 1, false).
+			AddItem(descInput, 0, 1, false).
 		AddItem(errorText, 2, 1, false)
 
 	// Input capture for name input to handle Enter
@@ -704,7 +715,7 @@ func showForm(index int) {
 				return nil
 			}
 			errorText.SetText("")
-			tviewApp.SetFocus(descInput)
+			tviewApp.SetFocus(cmdInput)
 			return nil
 		}
 		return event
@@ -719,6 +730,7 @@ func showForm(index int) {
 		// Ctrl+S to save
 		if event.Key() == tcell.KeyCtrlS {
 			newName := nameInput.GetText()
+				newCmd := cmdInput.GetText()
 			newDesc := descInput.GetText()
 			newCmdMac := cmdMacInput.GetText()
 			newCmdLinux := cmdLinuxInput.GetText()
@@ -738,7 +750,7 @@ func showForm(index int) {
 				}
 			}
 
-			newApp := app.App{Name: newName, Description: newDesc, CmdMac: newCmdMac, CmdLinux: newCmdLinux}
+			newApp := app.App{Name: newName, InstallCmd: newCmd, Description: newDesc, CmdMac: newCmdMac, CmdLinux: newCmdLinux}
 			if index >= 0 {
 				apps[filteredIndices[index]] = newApp
 			} else {
@@ -752,18 +764,20 @@ func showForm(index int) {
 			return nil
 		}
 		// Tab to switch between fields (legacy support)
-		if event.Key() == tcell.KeyTab {
-			if nameInput.HasFocus() {
-				tviewApp.SetFocus(descInput)
-			} else if descInput.HasFocus() {
-				tviewApp.SetFocus(cmdMacInput)
-			} else if cmdMacInput.HasFocus() {
-				tviewApp.SetFocus(cmdLinuxInput)
-			} else {
-				tviewApp.SetFocus(nameInput)
+			if event.Key() == tcell.KeyTab {
+				if nameInput.HasFocus() {
+					tviewApp.SetFocus(cmdInput)
+				} else if cmdInput.HasFocus() {
+					tviewApp.SetFocus(cmdMacInput)
+				} else if cmdMacInput.HasFocus() {
+					tviewApp.SetFocus(cmdLinuxInput)
+				} else if cmdLinuxInput.HasFocus() {
+					tviewApp.SetFocus(descInput)
+				} else {
+					tviewApp.SetFocus(nameInput)
+				}
+				return nil
 			}
-			return nil
-		}
 		return event
 	})
 
