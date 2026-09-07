@@ -96,7 +96,12 @@ func showForm(index int) {
 		// Ctrl+V to paste
 		if event.Key() == tcell.KeyCtrlV {
 			text, err := clipboard.ReadAll()
-			if err == nil && text != "" {
+			if err != nil {
+				errorText.SetText(fmt.Sprintf("[red]Paste failed: %v (install wl-clipboard/xclip)", err))
+				return nil
+			}
+			if text != "" {
+				errorText.SetText("")
 				if nameInput.HasFocus() {
 					nameInput.SetText(nameInput.GetText() + text)
 				} else if cmdInput.HasFocus() {

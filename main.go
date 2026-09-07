@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/base64"
 	"favapps/app"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 
@@ -13,6 +15,7 @@ import (
 
 var (
 	tviewApp        *tview.Application
+	appScreen       tcell.Screen
 	list            *tview.List
 	details         *tview.TextView
 	cmdView         *tview.TextView
@@ -45,6 +48,10 @@ func main() {
 
 	tviewApp = tview.NewApplication()
 	pages = tview.NewPages()
+	tviewApp.SetBeforeDrawFunc(func(screen tcell.Screen) bool {
+		appScreen = screen
+		return false
+	})
 
 	tview.Styles.BorderColor = borderNormalColor
 	tview.Styles.PrimitiveBackgroundColor = tcell.ColorDefault
@@ -330,9 +337,24 @@ func copyInstallCmd(index int) {
 	if cmd == "" {
 		return
 	}
-	clipboard.WriteAll(cmd)
+	// Try primary clipboard (xclip/xsel/wl-copy via atotto)
+	if err := clipboard.WriteAll(cmd); err == nil {
+		cmdView.Clear()
+		fmt.Fprintf(cmdView, "[cyan]%s [green](Copied!)", cmd)
+		return
+	}
+	// Fallback: try tcell Screen clipboard (OSC 52) if available
+	if appScreen != nil {
+		appScreen.SetClipboard([]byte(cmd))
+		cmdView.Clear()
+		fmt.Fprintf(cmdView, "[cyan]%s [yellow](Copied via terminal!)", cmd)
+		return
+	}
+	// Last resort: OSC 52 directly via stderr
+	b64 := base64.StdEncoding.EncodeToString([]byte(cmd))
+	fmt.Fprintf(os.Stderr, "\x1b]52;c;%s\x07", b64)
 	cmdView.Clear()
-	fmt.Fprintf(cmdView, "[cyan]%s [green](Copied!)", cmd)
+	fmt.Fprintf(cmdView, "[cyan]%s [yellow](Copy attempted via OSC52)\n[red]If paste fails, install wl-clipboard (Wayland) or xclip/xsel (X11)", cmd)
 }
 
 func toggleSelection(index int) {
