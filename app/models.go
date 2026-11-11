@@ -15,23 +15,17 @@ type Config struct {
 }
 
 // Cmd returns the install command for the OS currently running the app.
-// If the command for the current OS is missing, the other one is used.
-// If both are missing, the general Cmd is used.
+// Order: current OS command, then the general Cmd, then the other OS command.
 func (a App) Cmd() string {
+	cur, other := a.CmdMac, a.CmdLinux
 	if runtime.GOOS == "linux" {
-		if a.CmdLinux != "" {
-			return a.CmdLinux
-		}
-		if a.CmdMac != "" {
-			return a.CmdMac
-		}
-	} else {
-		if a.CmdMac != "" {
-			return a.CmdMac
-		}
-		if a.CmdLinux != "" {
-			return a.CmdLinux
-		}
+		cur, other = a.CmdLinux, a.CmdMac
 	}
-	return a.InstallCmd
+	if cur != "" {
+		return cur
+	}
+	if a.InstallCmd != "" {
+		return a.InstallCmd
+	}
+	return other
 }
