@@ -29,9 +29,11 @@ var (
 	searchBoxVisible bool              // Track if search box is currently visible
 	searchInput      *tview.InputField // Reference to search input field
 
-	titleColor          = "green"
-	helpColor           = "blue"
-	borderNormalColor   = tcell.ColorBlack
+	// Palette uses the terminal's default foreground/background plus ANSI
+	// colors that stay readable on both light and dark terminal themes.
+	titleColor          = "green::b"
+	helpColor           = "teal"
+	borderNormalColor   = tcell.ColorGray
 	borderSelectedColor = tcell.ColorGreen
 )
 
@@ -53,11 +55,23 @@ func main() {
 		return false
 	})
 
-	tview.Styles.BorderColor = borderNormalColor
-	tview.Styles.PrimitiveBackgroundColor = tcell.ColorDefault
+	tview.Styles = tview.Theme{
+		PrimitiveBackgroundColor:    tcell.ColorDefault,
+		ContrastBackgroundColor:     tcell.ColorDefault,
+		MoreContrastBackgroundColor: tcell.ColorGreen,
+		BorderColor:                 borderNormalColor,
+		TitleColor:                  tcell.ColorDefault,
+		GraphicsColor:               borderNormalColor,
+		PrimaryTextColor:            tcell.ColorDefault,
+		SecondaryTextColor:          tcell.ColorOlive,
+		TertiaryTextColor:           tcell.ColorGreen,
+		InverseTextColor:            tcell.ColorBlack,
+		ContrastSecondaryTextColor:  tcell.ColorTeal,
+	}
 
 	list = tview.NewList().ShowSecondaryText(false).
-		SetSelectedStyle(tcell.StyleDefault.Background(tcell.ColorGreen).Foreground(tcell.ColorDefault))
+		SetMainTextStyle(tcell.StyleDefault).
+		SetSelectedStyle(tcell.StyleDefault.Background(tcell.ColorGreen).Foreground(tcell.ColorBlack).Bold(true))
 	list.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Favourite Apps ", titleColor)).SetTitleAlign(tview.AlignLeft)
 	list.SetFocusFunc(func() { list.SetBorderColor(borderSelectedColor) })
 	list.SetBlurFunc(func() { list.SetBorderColor(borderNormalColor) })
@@ -92,7 +106,9 @@ func main() {
 		AddItem(tview.NewTextView().
 			SetTextAlign(tview.AlignCenter).
 			SetDynamicColors(true).
-			SetText(fmt.Sprintf("[%s]<a> Add  <e> Edit  <d> Delete  <Space> Select  <Enter> Run  <c> Copy  </> Search  <p> Path  <q> Quit", helpColor)), 1, 1, false)
+			SetText(helpBar(
+				"a", "Add", "e", "Edit", "d", "Delete", "Space", "Select", "Enter", "Run",
+				"c", "Copy", "/", "Search", "p", "Path", "q", "Quit")), 1, 1, false)
 
 	pages.AddPage("main", flex, true, true)
 
@@ -187,9 +203,9 @@ func showConfigForm() {
 	input := tview.NewInputField().
 		SetText(app.AppsFilePath).
 		SetFieldWidth(40).
-		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorBlack)
+		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorDefault)
 	input.SetBorder(true).
-		SetTitle(fmt.Sprintf("[%s] App storage path [json] [white]-----[%s] <Enter> Save <Esc> Cancel ", titleColor, helpColor)).
+		SetTitle(fmt.Sprintf("[%s] App storage path [json] [gray::-]│[%s] <Enter> Save <Esc> Cancel ", titleColor, helpColor)).
 		SetTitleAlign(tview.AlignLeft)
 	input.SetFocusFunc(func() { input.SetBorderColor(borderSelectedColor) })
 	input.SetBlurFunc(func() { input.SetBorderColor(borderNormalColor) })
@@ -231,11 +247,11 @@ func refreshList(selectedIndex int) {
 		// Show selection indicator for multi-select
 		selectionIndicator := " "
 		if selectedIndices[a.Name] {
-			selectionIndicator = "[green]✓[black] "
+			selectionIndicator = "[::b]✓[::-] "
 		}
 
 		// Use tview's markup for serial vs name
-		list.AddItem(fmt.Sprintf("[gray][%d][black] %s%s ", i+1, selectionIndicator, a.Name), "", 0, nil)
+		list.AddItem(fmt.Sprintf("[::d]%3d[::-] %s%s ", i+1, selectionIndicator, tview.Escape(a.Name)), "", 0, nil)
 	}
 
 	if len(filteredIndices) > 0 {
@@ -255,7 +271,7 @@ func refreshList(selectedIndex int) {
 func updateDetails(index int) {
 	if index >= 0 && index < len(filteredIndices) {
 		details.Clear()
-		fmt.Fprintf(details, "[black]%s", apps[filteredIndices[index]].Description)
+		fmt.Fprint(details, tview.Escape(apps[filteredIndices[index]].Description))
 
 		cmdView.Clear()
 		a := apps[filteredIndices[index]]
@@ -266,12 +282,12 @@ func updateDetails(index int) {
 				return
 			}
 			if cmd == currentCmd {
-				fmt.Fprintf(cmdView, "[green]%s:[black] %s\n", label, cmd)
+				fmt.Fprintf(cmdView, "[green::b]▸ %s:[-::-] %s\n", label, tview.Escape(cmd))
 			} else {
-				fmt.Fprintf(cmdView, "[gray]%s:[black] %s\n", label, cmd)
+				fmt.Fprintf(cmdView, "[gray]  %s:[-] [::d]%s[::-]\n", label, tview.Escape(cmd))
 			}
 		}
-			writeOSCmd("General", a.InstallCmd)
+		writeOSCmd("General", a.InstallCmd)
 		writeOSCmd("Mac", a.CmdMac)
 		writeOSCmd("Linux", a.CmdLinux)
 	}
@@ -281,9 +297,9 @@ func showSearch() {
 	searchBoxVisible = true
 	input := tview.NewInputField().
 		SetText(lastSearchText).
-		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorBlack)
+		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorDefault)
 	input.SetBorder(true).
-		SetTitle(fmt.Sprintf("[%s] Search [white]----- [%s]<Esc> Hide <Enter> Close ", titleColor, helpColor)).
+		SetTitle(fmt.Sprintf("[%s] Search [gray::-]│ [%s]<Esc> Hide <Enter> Close ", titleColor, helpColor)).
 		SetTitleAlign(tview.AlignLeft)
 	input.SetFocusFunc(func() { input.SetBorderColor(borderSelectedColor) })
 	input.SetBlurFunc(func() { input.SetBorderColor(borderNormalColor) })
@@ -297,7 +313,7 @@ func showSearch() {
 		for i, a := range apps {
 			if text == "" ||
 				strings.Contains(strings.ToLower(a.Name), searchLower) ||
-						strings.Contains(strings.ToLower(a.InstallCmd), searchLower) ||
+				strings.Contains(strings.ToLower(a.InstallCmd), searchLower) ||
 				strings.Contains(strings.ToLower(a.Description), searchLower) ||
 				strings.Contains(strings.ToLower(a.CmdMac), searchLower) ||
 				strings.Contains(strings.ToLower(a.CmdLinux), searchLower) {
@@ -340,21 +356,21 @@ func copyInstallCmd(index int) {
 	// Try primary clipboard (xclip/xsel/wl-copy via atotto)
 	if err := clipboard.WriteAll(cmd); err == nil {
 		cmdView.Clear()
-		fmt.Fprintf(cmdView, "[cyan]%s [green](Copied!)", cmd)
+		fmt.Fprintf(cmdView, "[teal]%s [green](Copied!)", tview.Escape(cmd))
 		return
 	}
 	// Fallback: try tcell Screen clipboard (OSC 52) if available
 	if appScreen != nil {
 		appScreen.SetClipboard([]byte(cmd))
 		cmdView.Clear()
-		fmt.Fprintf(cmdView, "[cyan]%s [yellow](Copied via terminal!)", cmd)
+		fmt.Fprintf(cmdView, "[teal]%s [olive](Copied via terminal!)", tview.Escape(cmd))
 		return
 	}
 	// Last resort: OSC 52 directly via stderr
 	b64 := base64.StdEncoding.EncodeToString([]byte(cmd))
 	fmt.Fprintf(os.Stderr, "\x1b]52;c;%s\x07", b64)
 	cmdView.Clear()
-	fmt.Fprintf(cmdView, "[cyan]%s [yellow](Copy attempted via OSC52)\n[red]If paste fails, install wl-clipboard (Wayland) or xclip/xsel (X11)", cmd)
+	fmt.Fprintf(cmdView, "[teal]%s [olive](Copy attempted via OSC52)\n[red]If paste fails, install wl-clipboard (Wayland) or xclip/xsel (X11)", tview.Escape(cmd))
 }
 
 func toggleSelection(index int) {
@@ -404,23 +420,23 @@ func showRunConfirm(index int) {
 
 		if len(selectedApps) == 1 {
 			// Single selected item - show its command
-			confirmText.SetText(fmt.Sprintf("\nRun this command?\n\n[cyan]%s", selectedApps[0].cmd))
+			confirmText.SetText(fmt.Sprintf("\nRun this command?\n\n[teal]%s", selectedApps[0].cmd))
 			confirmBox = tview.NewFlex().SetDirection(tview.FlexRow).
 				AddItem(confirmText, 0, 1, true)
 			confirmBox.SetBorder(true).
-				SetTitle(fmt.Sprintf("[%s] Confirm [white]----- [%s]<Enter> Run <Esc> Cancel ", titleColor, helpColor)).
+				SetTitle(fmt.Sprintf("[%s] Confirm [gray::-]│ [%s]<Enter> Run <Esc> Cancel ", titleColor, helpColor)).
 				SetTitleAlign(tview.AlignLeft)
 		} else {
 			// Multiple selected items
-			text := fmt.Sprintf("\nRun commands for [green]%d[white] selected apps?\n\n", len(selectedApps))
+			text := fmt.Sprintf("\nRun commands for [green]%d[-] selected apps?\n\n", len(selectedApps))
 			for _, app := range selectedApps {
-				text += fmt.Sprintf("[yellow]• %s[white]\n", app.name)
+				text += fmt.Sprintf("[olive]• %s[-]\n", app.name)
 			}
 			confirmText.SetText(text)
 			confirmBox = tview.NewFlex().SetDirection(tview.FlexRow).
 				AddItem(confirmText, 0, 1, true)
 			confirmBox.SetBorder(true).
-				SetTitle(fmt.Sprintf("[%s] Confirm [white]----- [%s]<Enter> Run All <Esc> Cancel ", titleColor, helpColor)).
+				SetTitle(fmt.Sprintf("[%s] Confirm [gray::-]│ [%s]<Enter> Run All <Esc> Cancel ", titleColor, helpColor)).
 				SetTitleAlign(tview.AlignLeft)
 		}
 
@@ -471,12 +487,12 @@ func showRunConfirm(index int) {
 	confirmText := tview.NewTextView().
 		SetTextAlign(tview.AlignCenter).
 		SetDynamicColors(true).
-		SetText(fmt.Sprintf("\nRun this command?\n\n[cyan]%s", cmd))
+		SetText(fmt.Sprintf("\nRun this command?\n\n[teal]%s", cmd))
 
 	confirmBox := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(confirmText, 0, 1, true)
 	confirmBox.SetBorder(true).
-		SetTitle(fmt.Sprintf("[%s] Confirm [white]----- [%s]<Enter> Run <Esc> Cancel ", titleColor, helpColor)).
+		SetTitle(fmt.Sprintf("[%s] Confirm [gray::-]│ [%s]<Enter> Run <Esc> Cancel ", titleColor, helpColor)).
 		SetTitleAlign(tview.AlignLeft)
 	confirmBox.SetFocusFunc(func() { confirmBox.SetBorderColor(borderSelectedColor) })
 	confirmBox.SetBlurFunc(func() { confirmBox.SetBorderColor(borderNormalColor) })
@@ -523,7 +539,7 @@ func runAllSelectedCmds() {
 		SetDynamicColors(true).
 		SetWordWrap(true)
 	outputView.SetBorder(true).
-		SetTitle(fmt.Sprintf("[%s] Running Commands [white]----- [%s]<Esc> Close ", titleColor, helpColor)).
+		SetTitle(fmt.Sprintf("[%s] Running Commands [gray::-]│ [%s]<Esc> Close ", titleColor, helpColor)).
 		SetTitleAlign(tview.AlignLeft)
 	outputView.ScrollToEnd()
 
@@ -542,8 +558,8 @@ func runAllSelectedCmds() {
 	go func() {
 		for i, ac := range commands {
 			tviewApp.QueueUpdateDraw(func() {
-				fmt.Fprintf(outputView, "\n[cyan][%d/%d] %s[white]\n", i+1, len(commands), ac.name)
-				fmt.Fprintf(outputView, "[gray]%s[white]\n", ac.cmd)
+				fmt.Fprintf(outputView, "\n[teal][%d/%d] %s[-]\n", i+1, len(commands), ac.name)
+				fmt.Fprintf(outputView, "[gray]%s[-]\n", ac.cmd)
 			})
 
 			cmdExec := exec.Command("sh", "-c", ac.cmd)
@@ -570,17 +586,17 @@ func runAllSelectedCmds() {
 				}
 
 				if isAlreadyInstalled {
-					fmt.Fprintf(outputView, "[yellow]  Already installed![white]\n")
+					fmt.Fprintf(outputView, "[olive]  Already installed![-]\n")
 				} else if err != nil {
-					fmt.Fprintf(outputView, "[red]  Error: %v[white]\n", err)
+					fmt.Fprintf(outputView, "[red]  Error: %v[-]\n", err)
 				} else {
-					fmt.Fprintf(outputView, "[green]  Success![white]\n")
+					fmt.Fprintf(outputView, "[green]  Success![-]\n")
 				}
 			})
 		}
 
 		tviewApp.QueueUpdateDraw(func() {
-			fmt.Fprintf(outputView, "\n[green]All commands completed![white]\n")
+			fmt.Fprintf(outputView, "\n[green]All commands completed![-]\n")
 		})
 	}()
 
@@ -602,7 +618,7 @@ func runInstallCmd(index int) {
 		SetDynamicColors(true).
 		SetWordWrap(true)
 	outputView.SetBorder(true).
-		SetTitle(fmt.Sprintf("[%s] Running Command [white]----- [%s]<Esc> Close ", titleColor, helpColor)).
+		SetTitle(fmt.Sprintf("[%s] Running Command [gray::-]│ [%s]<Esc> Close ", titleColor, helpColor)).
 		SetTitleAlign(tview.AlignLeft)
 
 	outputView.ScrollToEnd()
@@ -623,7 +639,7 @@ func runInstallCmd(index int) {
 	// Run command in goroutine
 	go func() {
 		tviewApp.QueueUpdateDraw(func() {
-			fmt.Fprintf(outputView, "[yellow]Executing...[white]\n")
+			fmt.Fprintf(outputView, "[olive]Executing...[-]\n")
 		})
 
 		cmdExec := exec.Command("sh", "-c", cmd)
@@ -651,14 +667,14 @@ func runInstallCmd(index int) {
 			}
 
 			if isAlreadyInstalled {
-				fmt.Fprintf(outputView, "\n[yellow]Already installed![white]\n")
+				fmt.Fprintf(outputView, "\n[olive]Already installed![-]\n")
 			} else if err != nil {
-				fmt.Fprintf(outputView, "\n[red]Error:[white] %v\n", err)
+				fmt.Fprintf(outputView, "\n[red]Error:[-] %v\n", err)
 			} else {
-				fmt.Fprintf(outputView, "\n[green]Success![white]\n")
+				fmt.Fprintf(outputView, "\n[green]Success![-]\n")
 			}
 			if len(outputStr) > 0 {
-				fmt.Fprintf(outputView, "\n[cyan]Output:[white]\n%s", outputStr)
+				fmt.Fprintf(outputView, "\n[teal]Output:[-]\n%s", outputStr)
 			}
 		})
 	}()
@@ -666,6 +682,17 @@ func runInstallCmd(index int) {
 	tviewApp.SetFocus(outputView)
 }
 
+// helpBar renders key/label pairs as "key label" with the key highlighted.
+func helpBar(pairs ...string) string {
+	var b strings.Builder
+	for i := 0; i+1 < len(pairs); i += 2 {
+		if i > 0 {
+			b.WriteString("  ")
+		}
+		fmt.Fprintf(&b, "[%s::b]%s[-::-] [gray]%s[-]", helpColor, pairs[i], pairs[i+1])
+	}
+	return b.String()
+}
 
 func modal(p tview.Primitive, width, height int) tview.Primitive {
 	return tview.NewFlex().

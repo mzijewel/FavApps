@@ -28,34 +28,34 @@ func showForm(index int) {
 
 	nameInput := tview.NewInputField().
 		SetText(name).
-		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorBlack)
+		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorDefault)
 	nameInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Name ", titleColor)).SetTitleAlign(tview.AlignLeft)
 	nameInput.SetFocusFunc(func() { nameInput.SetBorderColor(borderSelectedColor) })
 	nameInput.SetBlurFunc(func() { nameInput.SetBorderColor(borderNormalColor) })
 
 	cmdInput := tview.NewInputField().
 		SetText(cmd).
-		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorBlack)
+		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorDefault)
 	cmdInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Install Cmd ", titleColor)).SetTitleAlign(tview.AlignLeft)
 	cmdInput.SetFocusFunc(func() { cmdInput.SetBorderColor(borderSelectedColor) })
 	cmdInput.SetBlurFunc(func() { cmdInput.SetBorderColor(borderNormalColor) })
 
 	descInput := tview.NewTextArea().
-		SetText(description, false).SetTextStyle(tcell.StyleDefault.Foreground(tcell.ColorBlack))
-	descInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Description [white]----- [%s]<Ctrl+s> Save <Esc> Cancel ", titleColor, helpColor)).SetTitleAlign(tview.AlignLeft)
+		SetText(description, false).SetTextStyle(tcell.StyleDefault.Foreground(tcell.ColorDefault))
+	descInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Description [gray::-]│ [%s]<Ctrl+s> Save <Esc> Cancel ", titleColor, helpColor)).SetTitleAlign(tview.AlignLeft)
 	descInput.SetFocusFunc(func() { descInput.SetBorderColor(borderSelectedColor) })
 	descInput.SetBlurFunc(func() { descInput.SetBorderColor(borderNormalColor) })
 
 	cmdMacInput := tview.NewInputField().
 		SetText(cmdMac).
-		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorBlack)
+		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorDefault)
 	cmdMacInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Install Cmd (Mac) ", titleColor)).SetTitleAlign(tview.AlignLeft)
 	cmdMacInput.SetFocusFunc(func() { cmdMacInput.SetBorderColor(borderSelectedColor) })
 	cmdMacInput.SetBlurFunc(func() { cmdMacInput.SetBorderColor(borderNormalColor) })
 
 	cmdLinuxInput := tview.NewInputField().
 		SetText(cmdLinux).
-		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorBlack)
+		SetFieldBackgroundColor(tcell.ColorReset).SetFieldTextColor(tcell.ColorDefault)
 	cmdLinuxInput.SetBorder(true).SetTitle(fmt.Sprintf("[%s] Install Cmd (Linux) ", titleColor)).SetTitleAlign(tview.AlignLeft)
 	cmdLinuxInput.SetFocusFunc(func() { cmdLinuxInput.SetBorderColor(borderSelectedColor) })
 	cmdLinuxInput.SetBlurFunc(func() { cmdLinuxInput.SetBorderColor(borderNormalColor) })

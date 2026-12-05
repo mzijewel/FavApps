@@ -23,19 +23,19 @@ func showDeleteConfirm() {
 			SetDynamicColors(true)
 
 		if len(selectedNames) == 1 {
-			confirmText.SetText(fmt.Sprintf("\nAre you sure you want to delete\n\n[yellow]%s[white]?", selectedNames[0]))
+			confirmText.SetText(fmt.Sprintf("\nAre you sure you want to delete\n\n[olive]%s[-]?", selectedNames[0]))
 		} else {
 			namesList := ""
 			for _, name := range selectedNames {
-				namesList += fmt.Sprintf("\n[yellow]• %s[white]", name)
+				namesList += fmt.Sprintf("\n[olive]• %s[-]", name)
 			}
-			confirmText.SetText(fmt.Sprintf("\nAre you sure you want to delete [red]%d[white] apps?%s", len(selectedNames), namesList))
+			confirmText.SetText(fmt.Sprintf("\nAre you sure you want to delete [red]%d[-] apps?%s", len(selectedNames), namesList))
 		}
 
 		confirmBox := tview.NewFlex().SetDirection(tview.FlexRow).
 			AddItem(confirmText, 0, 1, true)
 		confirmBox.SetBorder(true).
-			SetTitle(fmt.Sprintf("[%s] Delete [white]----- [%s]<Enter> Confirm <Esc> Cancel ", titleColor, helpColor)).
+			SetTitle(fmt.Sprintf("[%s] Delete [gray::-]│ [%s]<Enter> Confirm <Esc> Cancel ", titleColor, helpColor)).
 			SetTitleAlign(tview.AlignLeft)
 		confirmBox.SetFocusFunc(func() { confirmBox.SetBorderColor(borderSelectedColor) })
 		confirmBox.SetBlurFunc(func() { confirmBox.SetBorderColor(borderNormalColor) })
@@ -79,12 +79,12 @@ func showDeleteConfirm() {
 	confirmText := tview.NewTextView().
 		SetTextAlign(tview.AlignCenter).
 		SetDynamicColors(true).
-		SetText(fmt.Sprintf("\nAre you sure you want to delete\n\n[yellow]%s[white]?", apps[appIdx].Name))
+		SetText(fmt.Sprintf("\nAre you sure you want to delete\n\n[olive]%s[-]?", apps[appIdx].Name))
 
 	confirmBox := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(confirmText, 0, 1, true)
 	confirmBox.SetBorder(true).
-		SetTitle(fmt.Sprintf("[%s] Delete [white]----- [%s]<Enter> Confirm <Esc> Cancel ", titleColor, helpColor)).
+		SetTitle(fmt.Sprintf("[%s] Delete [gray::-]│ [%s]<Enter> Confirm <Esc> Cancel ", titleColor, helpColor)).
 		SetTitleAlign(tview.AlignLeft)
 	confirmBox.SetFocusFunc(func() { confirmBox.SetBorderColor(borderSelectedColor) })
 	confirmBox.SetBlurFunc(func() { confirmBox.SetBorderColor(borderNormalColor) })
